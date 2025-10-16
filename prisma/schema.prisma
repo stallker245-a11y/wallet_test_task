@@ -1,0 +1,37 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Action {
+  CREDIT
+  DEBIT
+}
+
+model User {
+  id        Int       @id @default(autoincrement())
+  balance   Decimal   @default(0) @db.Decimal(20, 2)
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+  history   PaymentHistory[]
+}
+
+model PaymentHistory {
+  id              Int       @id @default(autoincrement())
+  userId          Int
+  action          Action
+  amount          Decimal   @db.Decimal(20, 2)
+  ts              DateTime  @default(now())
+  idempotencyKey  String
+  user            User      @relation(fields: [userId], references: [id])
+  
+  @@unique([userId, idempotencyKey])
+  @@index([userId, ts])
+}
